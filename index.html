@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gas Cylinder Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Login Container -->
+    <div id="loginContainer" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>🔥 Gas Cylinder System</h1>
+                <p>Admin Login</p>
+            </div>
+            <div id="loginAlert"></div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="loginUsername" class="form-input" placeholder="Enter username" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="Enter password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <span id="loginBtnText">Login</span>
+                    <span id="loginLoader" class="loading hidden"></span>
+                </button>
+            </form>
+            <p style="margin-top: 20px; text-align: center; color: #6b7280; font-size: 12px;">
+                Default: admin / admin123
+            </p>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div id="appContainer" class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">🔥 Gas Cylinder Management</h1>
+                <div class="user-info">
+                    <span class="user-name">Welcome, <strong id="userName"></strong></span>
+                    <button class="btn btn-danger btn-small" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- Navigation -->
+            <nav class="nav-menu">
+                <div class="nav-buttons">
+                    <button class="nav-btn active" onclick="showPage('dashboard')">📊 Dashboard</button>
+                    <button class="nav-btn" onclick="showPage('receive')">📥 Receive</button>
+                    <button class="nav-btn" onclick="showPage('sent')">🚚 Sent</button>
+                    <button class="nav-btn" onclick="showPage('payment')">💰 Payment</button>
+                    <button class="nav-btn" onclick="showPage('reports')">📈 Reports</button>
+                    <button class="nav-btn" onclick="masterReset()"
+                        style="color: #ef4444; font-weight: bold; border: 1px dashed #ef4444; margin-top: 5px;">🧹
+                        Master Reset</button>
+                </div>
+            </nav>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Dashboard Page -->
+                <div id="dashboardPage" class="page-section active">
+                    <h2 class="page-title">Dashboard Overview</h2>
+
+                    <div class="form-row mb-20">
+                        <div class="form-group">
+                            <label class="form-label">From Date</label>
+                            <input type="date" id="dashFromDate" class="form-input" onchange="loadDashboard()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">To Date</label>
+                            <input type="date" id="dashToDate" class="form-input" onchange="loadDashboard()">
+                        </div>
+                    </div>
+
+                    <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+                        <div class="stat-card"
+                            style="background: linear-gradient(135deg, #3b82f6, #2563eb); cursor: pointer;"
+                            onclick="showPage('reports')" title="Click to view detailed reports">
+                            <div class="stat-label">Total Cylinder</div>
+                            <div class="stat-value" id="totalOverallStock">0</div>
+                            <div class="stat-subtext">📦 Total Shop Count</div>
+                        </div>
+                        <div class="stat-card"
+                            style="background: linear-gradient(135deg, #f59e0b, #d97706); cursor: pointer;"
+                            onclick="openQuickAction('Pickup')" title="Dukan mein mojood khali/ready bottles">
+                            <div class="stat-label">Available Stock</div>
+                            <div class="stat-value" id="totalReceivedToday">0</div>
+                            <div class="stat-subtext">📥 Minus on Send / Add on Receive</div>
+                        </div>
+                        <div class="stat-card success" style="cursor: pointer;" onclick="openQuickAction('Delivery')"
+                            title="Aaj kitni bhari bottles gayin">
+                            <div class="stat-label">Sent Today</div>
+                            <div class="stat-value" id="totalSentToday">0</div>
+                            <div class="stat-subtext">🔄 Daily Sales Count</div>
+                        </div>
+                        <div class="stat-card"
+                            style="background: linear-gradient(135deg, #10b981, #059669); cursor: pointer;"
+                            onclick="showPage('payment')" title="Click to View Payments">
+                            <div class="stat-label">Paid Status</div>
+                            <div class="stat-value" id="paidPayments">₹0</div>
+                            <div class="stat-subtext" id="paidCount">0 records</div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-top: 30px; margin-bottom: 16px; color: #111827;">Recent Dashboard Transactions
+                    </h3>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Activity</th>
+                                    <th>Qty</th>
+                                    <th>Total Stock</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activityTableBody">
+                                <tr>
+                                    <td colspan="5" class="text-center">Loading activity...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Receive Records Page -->
+                <div id="receivePage" class="page-section">
+                    <h2 class="page-title">Receive Records (Pickups)</h2>
+
+                    <div class="form-row mb-20">
+                        <div class="form-group">
+                            <label class="form-label">From Date</label>
+                            <input type="date" id="receiveFromDate" class="form-input" onchange="loadReceiveRecords()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">To Date</label>
+                            <input type="date" id="receiveToDate" class="form-input" onchange="loadReceiveRecords()">
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Customer</th>
+                                    <th>Mobile</th>
+                                    <th>Type</th>
+                                    <th>Qty</th>
+                                    <th>Driver</th>
+                                    <th>Remarks</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="receiveTableBody">
+                                <tr>
+                                    <td colspan="8" class="text-center">No receive records found</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Delivery/Pickup Page -->
+                <div id="deliveryPage" class="page-section">
+                    <h2 class="page-title">Delivery / Pickup Entry</h2>
+
+                    <div id="deliveryAlert"></div>
+
+                    <form id="deliveryForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Date *</label>
+                                <input type="date" id="deliveryDate" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Action Type *</label>
+                                <select id="actionType" class="form-select" required>
+                                    <option value="Delivery">Delivery</option>
+                                    <option value="Pickup">Pickup</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Customer Name *</label>
+                                <input type="text" id="customerName" class="form-input"
+                                    placeholder="Enter customer name" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Mobile Number *</label>
+                                <input type="tel" id="mobile" class="form-input" placeholder="10-digit mobile"
+                                    pattern="[0-9]{10}" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Cylinder Type *</label>
+                                <select id="cylinderType" class="form-select" required>
+                                    <option value="Small">Small</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Large">Large</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Quantity *</label>
+                                <input type="number" id="quantity" class="form-input" min="1"
+                                    placeholder="Enter quantity" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Driver Name</label>
+                                <input type="text" id="driverName" class="form-input" placeholder="Optional">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Remarks</label>
+                                <input type="text" id="deliveryRemarks" class="form-input" placeholder="Optional">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <span>Add Record</span>
+                        </button>
+                    </form>
+
+                    <h3 style="margin-top: 40px; margin-bottom: 16px;">Recent Records</h3>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Customer</th>
+                                    <th>Mobile</th>
+                                    <th>Type</th>
+                                    <th>Qty</th>
+                                    <th>Action</th>
+                                    <th>Driver</th>
+                                </tr>
+                            </thead>
+                            <tbody id="deliveryTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center">No records found</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sent Records Page -->
+                <div id="sentPage" class="page-section">
+                    <h2 class="page-title">Sent Records (Deliveries)</h2>
+
+                    <div class="form-row mb-20">
+                        <div class="form-group">
+                            <label class="form-label">From Date</label>
+                            <input type="date" id="sentFromDate" class="form-input" onchange="loadSentRecords()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">To Date</label>
+                            <input type="date" id="sentToDate" class="form-input" onchange="loadSentRecords()">
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Customer</th>
+                                    <th>Mobile</th>
+                                    <th>Type</th>
+                                    <th>Qty</th>
+                                    <th>Driver</th>
+                                    <th>Remarks</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sentTableBody">
+                                <tr>
+                                    <td colspan="8" class="text-center">No sent records found</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Payment Page -->
+                <div id="paymentPage" class="page-section">
+                    <h2 class="page-title">Payment Entry</h2>
+
+                    <div id="paymentAlert"></div>
+
+                    <form id="paymentForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Date *</label>
+                                <input type="date" id="paymentDate" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Customer Name *</label>
+                                <input type="text" id="paymentCustomerName" class="form-input" placeholder="Enter name"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Amount (₹) *</label>
+                                <input type="number" id="amount" class="form-input" min="0" value="0" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Payment Type *</label>
+                                <select id="paymentType" class="form-select" required>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Credit">Credit</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Payment Status *</label>
+                            <select id="paymentStatus" class="form-select" required>
+                                <option value="Paid">Paid</option>
+                                <option value="Pending">Pending</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Remarks</label>
+                            <textarea id="paymentRemarks" class="form-textarea" placeholder="Optional"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">
+                            <span>Add Payment Record</span>
+                        </button>
+                    </form>
+
+                    <h3 style="margin-top: 40px; margin-bottom: 16px;">Recent Payments</h3>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Customer</th>
+                                    <th>Amount</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Remarks</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paymentTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center">No records found</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Reports Page -->
+                <div id="reportsPage" class="page-section">
+                    <h2 class="page-title">Interactive Transaction History</h2>
+
+                    <div class="form-row mb-20"
+                        style="background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div class="form-group">
+                            <label class="form-label">From Date</label>
+                            <input type="date" id="historyFromDate" class="form-input" onchange="loadFullHistory()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">To Date</label>
+                            <input type="date" id="historyToDate" class="form-input" onchange="loadFullHistory()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Filter Type</label>
+                            <select id="historyFilterType" class="form-select" onchange="loadFullHistory()">
+                                <option value="All">All Transactions</option>
+                                <option value="Sent">Sent Records</option>
+                                <option value="Receive">Receive Records</option>
+                                <option value="Payment">Payments Only</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Activity</th>
+                                    <th>Customer</th>
+                                    <th>Items/Type</th>
+                                    <th>Qty</th>
+                                    <th>Amount</th>
+                                    <th>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center">Select date range to view history</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Payment Modal -->
+    <div id="editPaymentModal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+        <div class="login-card" style="max-width: 500px; width: 90%; animation: slideUp 0.3s ease;">
+            <div class="flex-between mb-20" style="border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
+                <h3 style="margin:0;">✏️ Edit Payment</h3>
+                <button class="btn btn-danger btn-small" onclick="closeEditModal()">Close</button>
+            </div>
+
+            <form id="editPaymentForm">
+                <input type="hidden" id="editPaymentId">
+                <div class="form-group">
+                    <label class="form-label">Customer: <strong id="editCustomerDisplay"></strong></label>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Amount *</label>
+                        <input type="number" id="editAmount" class="form-input" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Payment Type *</label>
+                        <select id="editPaymentType" class="form-select" required>
+                            <option value="Cash">Cash</option>
+                            <option value="Credit">Credit</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Payment Status *</label>
+                    <select id="editPaymentStatus" class="form-select" required>
+                        <option value="Paid">Paid</option>
+                        <option value="Pending">Pending</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Remarks</label>
+                    <textarea id="editPaymentRemarks" class="form-textarea"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;">
+                    <span>Update Payment</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quick Action Modal (Delivery/Pickup) -->
+    <div id="quickActionModal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+        <div class="login-card" style="max-width: 500px; width: 90%; animation: slideUp 0.3s ease;">
+            <div class="flex-between mb-20" style="border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
+                <h3 id="quickActionTitle" style="margin:0;">🚚 Send/Receive</h3>
+                <button class="btn btn-danger btn-small" onclick="closeQuickAction()">Close</button>
+            </div>
+            <form id="quickActionForm">
+                <input type="hidden" id="quickActionType">
+                <div class="form-group">
+                    <label class="form-label">Name *</label>
+                    <input type="text" id="quickCustomerName" class="form-input" placeholder="Enter name" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Cylinder Type *</label>
+                        <select id="quickCylinderType" class="form-select" required>
+                            <option value="Small">Small</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Large">Large</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Quantity *</label>
+                        <input type="number" id="quickQuantity" class="form-input" min="1" value="1" required>
+                    </div>
+                </div>
+                <div id="quickActionAlert"></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;"><span id="quickActionBtnText">Submit
+                        Record</span></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Pickup Modal -->
+    <div id="editPickupModal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1001; justify-content:center; align-items:center;">
+        <div class="login-card" style="max-width: 500px; width: 90%;">
+            <div class="flex-between mb-20" style="border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
+                <h3 style="margin:0;">✏️ Edit Pickup Record</h3>
+                <button class="btn btn-danger btn-small" onclick="closeEditPickupModal()">Close</button>
+            </div>
+            <form id="editPickupForm">
+                <input type="hidden" id="editPickupId">
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Customer Name *</label><input type="text"
+                            id="editPickupCustomerName" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label">Mobile *</label><input type="tel"
+                            id="editPickupMobile" class="form-input" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Cylinder Type *</label><select
+                            id="editPickupCylinderType" class="form-select" required>
+                            <option value="Small">Small</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Large">Large</option>
+                        </select></div>
+                    <div class="form-group"><label class="form-label">Quantity *</label><input type="number"
+                            id="editPickupQuantity" class="form-input" min="1" required></div>
+                </div>
+                <div class="form-group"><label class="form-label">Remarks</label><textarea id="editPickupRemarks"
+                        class="form-textarea"></textarea></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;"><span>Update Record</span></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Sent Modal -->
+    <div id="editSentModal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1002; justify-content:center; align-items:center;">
+        <div class="login-card" style="max-width: 500px; width: 90%;">
+            <div class="flex-between mb-20" style="border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
+                <h3 style="margin:0;">✏️ Edit Sent Record</h3>
+                <button class="btn btn-danger btn-small" onclick="closeEditSentModal()">Close</button>
+            </div>
+            <form id="editSentForm">
+                <input type="hidden" id="editSentId">
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Customer Name *</label><input type="text"
+                            id="editSentCustomerName" class="form-input" required></div>
+                    <div class="form-group"><label class="form-label">Mobile *</label><input type="tel"
+                            id="editSentMobile" class="form-input" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Cylinder Type *</label><select
+                            id="editSentCylinderType" class="form-select" required>
+                            <option value="Small">Small</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Large">Large</option>
+                        </select></div>
+                    <div class="form-group"><label class="form-label">Quantity *</label><input type="number"
+                            id="editSentQuantity" class="form-input" min="1" required></div>
+                </div>
+                <div class="form-group"><label class="form-label">Remarks</label><textarea id="editSentRemarks"
+                        class="form-textarea"></textarea></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;"><span>Update Record</span></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Filling Modal -->
+    <div id="editFillingModal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1020; justify-content:center; align-items:center;">
+        <div class="login-card" style="max-width: 500px; width: 90%;">
+            <div class="flex-between mb-20" style="border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
+                <h3 style="margin:0;">✏️ Edit Filling Record</h3>
+                <button class="btn btn-danger btn-small" onclick="closeEditFillingModal()">Close</button>
+            </div>
+
+            <form id="editFillingForm">
+                <input type="hidden" id="editFillingId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Date *</label>
+                        <input type="date" id="editFillingDate" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Cylinder Type *</label>
+                        <select id="editFillingCylinderType" class="form-select" required>
+                            <option value="Small">Small</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Large">Large</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Quantity Filled *</label>
+                        <input type="number" id="editFillingQuantity" class="form-input" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Gas Weight (kg)</label>
+                        <input type="number" id="editFillingWeight" class="form-input" step="0.01">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Operator Name</label>
+                    <input type="text" id="editFillingOperator" class="form-input">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;">
+                    <span>Update Record</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    <div id="quickFillingModal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1010; justify-content:center; align-items:center;">
+        <div class="login-card" style="max-width: 500px; width: 90%;">
+            <div class="flex-between mb-20" style="border-bottom: 2px solid var(--border-color); padding-bottom: 10px;">
+                <h3 style="margin:0;">⚙️ Record Filling (Transfer)</h3>
+                <button class="btn btn-danger btn-small" onclick="closeQuickFilling()">Close</button>
+            </div>
+            <p style="font-size: 13px; color: #6b7280; margin-bottom: 15px;">Dhyan dein: Isse **Empty** stock kam hoga
+                aur **Filled** stock badhega.</p>
+            <form id="quickFillingForm">
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Cylinder Type *</label><select
+                            id="fillCylinderType" class="form-select" required>
+                            <option value="Small">Small</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Large">Large</option>
+                        </select></div>
+                    <div class="form-group"><label class="form-label">Quantity Filled *</label><input type="number"
+                            id="fillQuantity" class="form-input" min="1" value="1" required></div>
+                </div>
+                <div class="form-group"><label class="form-label">Operator Name</label><input type="text"
+                        id="fillOperator" class="form-input" placeholder="Optional"></div>
+                <div id="quickFillingAlert"></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;"><span>Complete Filling</span></button>
+            </form>
+        </div>
+    </div>
+
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>

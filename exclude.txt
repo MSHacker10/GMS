@@ -1,0 +1,3 @@
+setup.bat
+exclude.txt
+.gemini
