@@ -12,7 +12,7 @@ if (!$conn) {
 
 // Admin credentials
 $username = 'admin';
-$password = 'admin123';
+$password = 'Basit123';
 $full_name = 'System Administrator';
 
 // Hash password
